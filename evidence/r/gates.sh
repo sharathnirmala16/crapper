@@ -4,6 +4,18 @@
 # the test suite, crapper on itself, dryer, and mutator with the whole suite
 # run against every mutant.
 set -e
+
+# Runs a check and prints its last line. A pipe to `tail` would hide a failure.
+check() {
+  if "$@" > /tmp/check.log 2>&1; then
+    tail -1 /tmp/check.log
+  else
+    cat /tmp/check.log
+    echo "FAILED: $*"
+    exit 1
+  fi
+}
+
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq && apt-get install -y -qq zsh >/dev/null
 curl -LsSf https://raw.githubusercontent.com/babashka/babashka/master/install | bash >/dev/null 2>&1
@@ -18,11 +30,13 @@ export PYTHONPATH=src
 cp -r /crapper /gates/crapper
 cd /gates/crapper
 git init -q .
-python -m pytest -q -p no:cacheprovider | tail -1
-python -m crapper src 2>/dev/null | sed -n '/^Function/,+2p'
-python -m crapper --use-existing-coverage --threshold 9.99 src >/dev/null 2>&1
-echo "every CRAP score is under 10"
-python -m dryer --threshold 0.8 src | tail -1
+check python -m pytest -q -p no:cacheprovider
+check python -m crapper --threshold 9.99 src
+echo "every CRAP score is under 10; the worst:"
+python -m crapper --use-existing-coverage src 2>/dev/null | sed -n '/^Function/,+2p'
+check python -m dryer --threshold 0.8 src
+# dryer exits 0 when it finds duplicates too.
+grep -q '^No duplicate candidates found' /tmp/check.log || { cat /tmp/check.log; exit 1; }
 status=0
 echo "file: mutants killed, survived, uncovered, total, score"
 for file in cli coverage discover languages/r languages/treesitter runners; do

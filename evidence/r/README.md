@@ -17,7 +17,7 @@ docker run --rm --init -v "$PWD/out:/out" crapper-r-evidence sh run.sh coverage 
 docker run --rm --init crapper-r-evidence sh run.sh coverage knitr                # 1 minute
 ```
 
-The times are from a 16-core machine.
+The times are from a 16-core machine. `run.sh` and `gates.sh` exit 1 when a comparison differs or a check fails, or when one does not run.
 
 ## Complexity and coverage
 
@@ -53,21 +53,21 @@ Both sides follow the same rules, so this shows that crapper applies its rules c
 
 | Check | Result |
 | --- | --- |
-| Test suite | 289 passed |
+| Test suite | 292 passed |
 | crapper on itself, with coverage | worst CRAP 9.0 |
 | dryer, threshold 0.8 | no duplicates |
-| mutator, `--mutate-all`, whole suite for each mutant | 607 of 607 killed |
+| mutator, `--mutate-all`, whole suite for each mutant | 611 of 611 killed |
 
 | File | Mutants killed |
 | --- | ---: |
 | `cli.py` | 55 of 55 |
 | `coverage.py` | 240 of 240 |
 | `discover.py` | 19 of 19 |
-| `languages/r.py` | 61 of 61 |
+| `languages/r.py` | 65 of 65 |
 | `languages/treesitter.py` | 22 of 22 |
 | `runners.py` | 210 of 210 |
 
-`languages/__init__.py` has no mutation sites. mutator exits 0 when it runs no mutant at all, so `gates.sh` fails when a site is not covered.
+`languages/__init__.py` has no mutation sites. mutator exits 0 when it runs no mutant at all, so `gates.sh` fails when a site is not covered. dryer exits 0 when it finds duplicates, so `gates.sh` reads its answer.
 
 ## Windows and renv
 
@@ -77,7 +77,7 @@ Run by hand, not by the scripts, on Windows 11 with R 4.6.2 and covr 4.1.0:
 - A small package in a folder with a space in its name scored correctly.
 - The same package under renv scored correctly with covr in the project's renv library. Without it crapper says so and scores 0%.
 
-On Windows 6 of the 289 tests fail, and the same 6 fail without R support. They need babashka, a Unix shell, or Unix paths.
+On Windows 6 of the 292 tests fail in Git Bash and 8 in PowerShell, none of them about R. They need babashka, a Unix shell, Unix paths, or, in PowerShell, the `true` command.
 
 ## Limits
 
